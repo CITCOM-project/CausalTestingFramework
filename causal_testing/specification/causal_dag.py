@@ -581,7 +581,8 @@ class CausalDAG(nx.DiGraph):
         :return: DOT string of the DAG.
         """
         dotstring = "digraph G {\n"
-        dotstring += "".join([f"{a} -> {b};\n" for a, b in self.edges])
+        dotstring += "".join(f"{node};\n" for node in nx.isolates(self))
+        dotstring += "".join(f"{a} -> {b};\n" for a, b in self.edges)
         dotstring += "}"
         return dotstring
 
