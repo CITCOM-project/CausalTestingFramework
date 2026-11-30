@@ -6,7 +6,12 @@ from abc import abstractmethod
 from typing import Any
 
 import pandas as pd
-from patsy import ModelDesc, build_design_matrices, dmatrices  # pylint: disable = no-name-in-module
+from patsy import (  # pylint: disable = no-name-in-module
+    EvalEnvironment,
+    ModelDesc,
+    build_design_matrices,
+    dmatrices,
+)
 from statsmodels.regression.linear_model import RegressionResultsWrapper
 
 from causal_testing.estimation.abstract_estimator import Estimator
@@ -17,6 +22,9 @@ logger = logging.getLogger(__name__)
 class RegressionEstimator(Estimator):
     """A Linear Regression Estimator is a parametric estimator which restricts the variables in the data to a linear
     combination of parameters and functions of the variables (note these functions need not be linear).
+
+    Formulas are evaluated by patsy, so they can call functions, such as ``np.log(x)``. If you are calling anything
+    non-standard, you need to supply this with eval_env, e.g. ``{"np": numpy}``.
     """
 
     def __init__(
@@ -30,6 +38,7 @@ class RegressionEstimator(Estimator):
         adjustment_config: dict[str, Any] = None,
         formula: str = None,
         alpha: float = 0.05,
+        eval_env: dict = None,
     ):
         # pylint: disable=R0801
         super().__init__(
@@ -52,6 +61,10 @@ class RegressionEstimator(Estimator):
             self.formula = f"{outcome_variable} ~ {' + '.join(terms)}"
         else:
             raise ValueError("Please specify either a formula or an adjustment set.")
+
+        self.eval_env = EvalEnvironment.capture()
+        if eval_env is not None:
+            self.eval_env = self.eval_env.with_outer_namespace(eval_env)
 
         self.adjustment_config = adjustment_config if adjustment_config is not None else {}
         if not set(self.adjustment_config).issubset(self.adjustment_set):
@@ -114,7 +127,7 @@ class RegressionEstimator(Estimator):
 
         :returns: The data and the covariate columns.
         """
-        _, covariate_data = dmatrices(self.formula, df, return_type="dataframe")
+        _, covariate_data = dmatrices(self.formula, df, eval_env=self.eval_env, return_type="dataframe")
         df = pd.concat([df, covariate_data[[col for col in covariate_data.columns if col not in df]]], axis=1)
         covariates = covariate_data.columns.tolist()
         return df.dropna(subset=covariates), covariates, covariate_data.design_info
