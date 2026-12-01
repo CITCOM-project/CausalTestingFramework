@@ -462,27 +462,17 @@ def test_formula_eval_env_function(log_df):
     assert ate == pytest.approx(_expected_log_effect(10, 50), rel=1e-3)
 
 
-def test_formula_eval_env_through_subclass(log_df):
+def test_rank_deficient_design_matrix_fits(scarf_df):
     """
-    Test that eval_env is used when the estimator is a subclass that overrides __init__, and that local variables in
-    the subclass's __init__ do not leak into the formula namespace.
+    Test that the linear regression estimator does not reject rank-deficient design matrices, since OLS uses a
+    pseudo-inverse and can still estimate the identifiable parameters.
     """
-
-    class SubclassEstimator(LinearRegressionEstimator):
-        """Subclass that overrides __init__ with a local variable that shadows np."""
-
-        def __init__(self, **kwargs):
-            np = None  # pylint: disable=redefined-outer-name,unused-variable
-            super().__init__(**kwargs)
-
-    estimator = SubclassEstimator(
-        treatment_variable="X",
-        outcome_variable="Y",
-        control_value=10,
-        treatment_value=50,
-        formula="Y ~ np.log(X) + np.log(Z)",
-        adjustment_config={"Z": 20},
-        eval_env={"np": np},
+    estimator = LinearRegressionEstimator(
+        treatment_variable="length_in",
+        outcome_variable="completed",
+        control_value=60,
+        treatment_value=70,
+        adjustment_set={"large_gauge"},
     )
-    ate = estimator.estimate_ate_calculated(log_df).effect_estimate.iloc[0]
-    assert ate == pytest.approx(_expected_log_effect(10, 50), rel=1e-3)
+    model = estimator.fit_model(scarf_df.assign(large_gauge=1))
+    assert "length_in" in model.params

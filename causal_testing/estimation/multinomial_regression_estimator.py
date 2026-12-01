@@ -19,6 +19,7 @@ class MultinomialRegressionEstimator(RegressionEstimator):
     """
 
     regressor = sm.MNLogit
+    require_full_rank = True
 
     def add_modelling_assumptions(self):
         """

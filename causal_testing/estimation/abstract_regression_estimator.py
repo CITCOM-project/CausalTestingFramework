@@ -5,6 +5,7 @@ import logging
 from abc import abstractmethod
 from typing import Any
 
+import numpy as np
 import pandas as pd
 from patsy import (  # pylint: disable = no-name-in-module
     EvalEnvironment,
@@ -153,13 +154,26 @@ class RegressionEstimator(Estimator):
             "do not need to be linear."
         )
 
+    # Whether fit_model should reject rank-deficient design matrices. Estimators fitted by maximum likelihood (e.g.
+    # logit) invert the Hessian, so whether a rank-deficient fit raises depends on floating-point rounding in LAPACK,
+    # which varies across platforms. Checking the rank explicitly makes this deterministic.
+    require_full_rank = False
+
     def fit_model(self, df: pd.DataFrame) -> RegressionResultsWrapper:
-        """Run logistic regression of the treatment and adjustment set against the outcome and return the model.
+        """Run regression of the treatment and adjustment set against the outcome and return the model.
 
         :param df: The data to use.
         :return: The model after fitting to data.
+        :raises np.linalg.LinAlgError: If `require_full_rank` is set and the design matrix is rank-deficient.
         """
         df, covariates, design_info = self._setup_covariates(df)
+        if self.require_full_rank:
+            design_matrix = df[covariates].to_numpy(dtype=float)
+            rank = np.linalg.matrix_rank(design_matrix)
+            if rank < design_matrix.shape[1]:
+                raise np.linalg.LinAlgError(
+                    f"Rank-deficient design matrix (rank {rank} < {design_matrix.shape[1]} columns)"
+                )
         model = self.regressor(df[self.outcome_variable], df[covariates]).fit(disp=0)
         model.design_info = design_info
         return model
