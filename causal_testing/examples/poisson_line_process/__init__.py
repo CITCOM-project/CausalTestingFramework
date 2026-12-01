@@ -17,5 +17,7 @@ tests_path = resources.files(ROOT).joinpath("causal_tests.json")
 completed_tests_path = resources.files(ROOT).joinpath("causal_test_results.json")
 
 dag = CausalDAG(dag_path)
-random_df = pd.read_csv(random_data_path).astype(float)
-smt_df = pd.read_csv(smt_data_path).astype(float)
+random_df = pd.read_csv(random_data_path)
+smt_df = pd.read_csv(smt_data_path)
+
+smt_df.astype(float).to_csv(smt_data_path)

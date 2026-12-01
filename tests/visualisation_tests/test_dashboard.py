@@ -23,7 +23,7 @@ def _dag_path():
 
 @pytest.fixture(name="data_path")
 def _data_path():
-    return poisson_line_process.data_path
+    return poisson_line_process.random_data_path
 
 
 @pytest.fixture(name="test_path")
