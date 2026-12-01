@@ -62,9 +62,7 @@ class RegressionEstimator(Estimator):
         else:
             raise ValueError("Please specify either a formula or an adjustment set.")
 
-        self.eval_env = EvalEnvironment.capture()
-        if eval_env is not None:
-            self.eval_env = self.eval_env.with_outer_namespace(eval_env)
+        self.eval_env = dict(eval_env) if eval_env is not None else {}
 
         self.adjustment_config = adjustment_config if adjustment_config is not None else {}
         if not set(self.adjustment_config).issubset(self.adjustment_set):
@@ -127,7 +125,9 @@ class RegressionEstimator(Estimator):
 
         :returns: The data and the covariate columns.
         """
-        _, covariate_data = dmatrices(self.formula, df, eval_env=self.eval_env, return_type="dataframe")
+        _, covariate_data = dmatrices(
+            self.formula, df, eval_env=EvalEnvironment([self.eval_env]), return_type="dataframe"
+        )
         df = pd.concat([df, covariate_data[[col for col in covariate_data.columns if col not in df]]], axis=1)
         covariates = covariate_data.columns.tolist()
         return df.dropna(subset=covariates), covariates, covariate_data.design_info

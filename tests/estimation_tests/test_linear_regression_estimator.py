@@ -412,3 +412,77 @@ def test_program_11_3_cubic_spline(chapter_11_df):
     # Doubling the treatment value should roughly but not exactly double the ATE
     assert ate_1[0] * 2 != ate_2[0]
     assert ate_1[0] * 2 == pytest.approx(ate_2[0], abs=5e-8)
+
+
+@pytest.fixture(name="log_df")
+def _log_df():
+    """Synthetic data where the outcome depends on the logarithm of the treatment and a covariate."""
+    rng = np.random.default_rng(0)
+    df = pd.DataFrame({"X": rng.uniform(1, 100, 200), "Z": rng.uniform(1, 100, 200)})
+    df["Y"] = 3 * np.log(df["X"]) + 2 * np.log(df["Z"]) + rng.normal(0, 0.01, 200)
+    return df
+
+
+def _expected_log_effect(control, treatment):
+    return 3 * (np.log(treatment) - np.log(control))
+
+
+def test_formula_eval_env_module(log_df):
+    """
+    Test that functions in the formula, like np.log, are looked up in a module supplied via eval_env.
+    """
+    estimator = LinearRegressionEstimator(
+        treatment_variable="X",
+        outcome_variable="Y",
+        control_value=10,
+        treatment_value=50,
+        formula="Y ~ np.log(X) + np.log(Z)",
+        adjustment_config={"Z": 20},
+        eval_env={"np": np},
+    )
+    assert estimator.adjustment_set == {"Z"}
+    ate = estimator.estimate_ate_calculated(log_df).effect_estimate.iloc[0]
+    assert ate == pytest.approx(_expected_log_effect(10, 50), rel=1e-3)
+
+
+def test_formula_eval_env_function(log_df):
+    """
+    Test that individual functions supplied via eval_env can be called in the formula.
+    """
+    estimator = LinearRegressionEstimator(
+        treatment_variable="X",
+        outcome_variable="Y",
+        control_value=10,
+        treatment_value=50,
+        formula="Y ~ ln(X) + ln(Z)",
+        adjustment_config={"Z": 20},
+        eval_env={"ln": np.log},
+    )
+    ate = estimator.estimate_ate_calculated(log_df).effect_estimate.iloc[0]
+    assert ate == pytest.approx(_expected_log_effect(10, 50), rel=1e-3)
+
+
+def test_formula_eval_env_through_subclass(log_df):
+    """
+    Test that eval_env is used when the estimator is a subclass that overrides __init__, and that local variables in
+    the subclass's __init__ do not leak into the formula namespace.
+    """
+
+    class SubclassEstimator(LinearRegressionEstimator):
+        """Subclass that overrides __init__ with a local variable that shadows np."""
+
+        def __init__(self, **kwargs):
+            np = None  # pylint: disable=redefined-outer-name,unused-variable
+            super().__init__(**kwargs)
+
+    estimator = SubclassEstimator(
+        treatment_variable="X",
+        outcome_variable="Y",
+        control_value=10,
+        treatment_value=50,
+        formula="Y ~ np.log(X) + np.log(Z)",
+        adjustment_config={"Z": 20},
+        eval_env={"np": np},
+    )
+    ate = estimator.estimate_ate_calculated(log_df).effect_estimate.iloc[0]
+    assert ate == pytest.approx(_expected_log_effect(10, 50), rel=1e-3)
