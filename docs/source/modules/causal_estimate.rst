@@ -20,7 +20,7 @@ By default, the linear, logistic, and multinomial regression estimators all use 
 However, if you know in advance that your causal relationship is non-linear, it may be wise to refine this equation somewhat.
 This is mostly quite intuitive, but does have a few quirks.
 See the `patsy documentation <https://patsy.readthedocs.io/en/latest/formulas.html#the-formula-language>`_ for an explanation of the available operators.
-An example can be seen in our :doc:`tutorials <../tutorials/poisson_line_process/poisson_line_process_tutorial>`.
+An example can be seen in our :doc:`tutorials <../tutorials/testing_causality_paper/poisson_line_tessellation>`.
 
 
 LinearRegressionEstimator
