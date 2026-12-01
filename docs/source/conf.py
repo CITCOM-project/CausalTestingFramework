@@ -12,10 +12,6 @@ from datetime import date
 # Include root directory of project
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "../..")))
 
-# Allow Sphinx to find tutorial documents in /examples
-sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "../../examples")))
-
-
 # -- Project information -----------------------------------------------------
 
 project = "Causal Testing Framework"
@@ -63,8 +59,6 @@ nitpicky = False
 # Configure nbsphinx
 nbsphinx_execute = "never"
 
-# Include /examples directory in output (for HTML build)
-html_extra_path = [os.path.abspath("../../examples")]
 
 # Add any paths that contain templates here, relative to this directory.
 templates_path = ["_templates"]
