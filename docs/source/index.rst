@@ -43,7 +43,7 @@ This requires three main components:
    The Causal Testing Framework can automatically generate a suite of such tests from the causal DAG alone.
    You can then customise and refine these tests to suite your needs.
 
-An example of this workflow can be seen in our :doc:`tutorials <tutorials/vaccinating_elderly/vaccinating_elderly_tutorial>`\.
+An example of this workflow can be seen in our :doc:`tutorials <tutorials/testing_causality_paper/covasim_vaccinating_elderly>`\.
 
 You do not need to be familiar with causal inference to use the causal testing framework, since the technical parts can all be handled automatically "under the hood".
 Throughout this documentation, we will gently and informally introduce the various concepts that are necessary to understand and use the framework.
@@ -101,8 +101,6 @@ Note that we do not recommend using discovered DAGs for Causal Testing without c
   :caption: Tutorials
 
   tutorials/overview
-  tutorials/vaccinating_elderly/vaccinating_elderly_tutorial
-  tutorials/poisson_line_process/poisson_line_process_tutorial
   tutorials/testing_causality_paper/index
   tutorials/visualising_causal_test_results/visualise_causal_test_results
   tutorials/causal_cut/causal_cut
