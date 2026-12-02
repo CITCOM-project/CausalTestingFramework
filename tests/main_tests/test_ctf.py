@@ -289,11 +289,22 @@ def test_ctf_evaluate_dag_ci_upper_quantile():
     n_boot = 20
     cases = [StubTestCase([i > idx for i in range(n_boot)]) for idx in range(n_boot)]
     framework = CausalTestingFramework(df=pd.DataFrame({"x": [1, 2]}), test_cases=cases)
+
     results = framework.evaluate_dag(bootstrap_size=n_boot, alpha=0.05)
-    assert results["PASS_ci_low"] == 0
-    assert results["PASS_ci_high"] == 19
-    assert results["FAIL_ci_low"] == 1
-    assert results["FAIL_ci_high"] == 20
+    expected = pd.Series(
+        {
+            "FAIL": 0,
+            "FAIL_ci_high": 20,
+            "FAIL_ci_low": 1,
+            "INESTIMABLE": 0,
+            "INESTIMABLE_ci_high": 0,
+            "INESTIMABLE_ci_low": 0,
+            "PASS": 0,
+            "PASS_ci_high": 19,
+            "PASS_ci_low": 0,
+        }
+    ).sort_index()
+    pd.testing.assert_series_equal(results, expected)
 
 
 def test_ctf_evaluate_dag_inestimable_no_stale_estimate():
@@ -321,10 +332,19 @@ def test_ctf_evaluate_dag_inestimable_no_stale_estimate():
     # second passes, third fails (would double-count second's estimate if not reset).
     cases = [FailingThenPassing(True), FailingThenPassing(False), FailingThenPassing(True)]
     framework = CausalTestingFramework(df=pd.DataFrame({"x": [1, 2]}), test_cases=cases)
+
     results = framework.evaluate_dag(bootstrap_size=10, alpha=0.05)
-    assert results["PASS_ci_low"] == 1
-    assert results["PASS_ci_high"] == 1
-    assert results["INESTIMABLE_ci_low"] == 2
-    assert results["INESTIMABLE_ci_high"] == 2
-    assert results["FAIL_ci_low"] == 0
-    assert results["FAIL_ci_high"] == 0
+    expected = pd.Series(
+        {
+            "FAIL": 0,
+            "FAIL_ci_high": 0,
+            "FAIL_ci_low": 0,
+            "INESTIMABLE": 0,
+            "INESTIMABLE_ci_high": 2,
+            "INESTIMABLE_ci_low": 2,
+            "PASS": 0,
+            "PASS_ci_high": 1,
+            "PASS_ci_low": 1,
+        }
+    ).sort_index()
+    pd.testing.assert_series_equal(results, expected)
