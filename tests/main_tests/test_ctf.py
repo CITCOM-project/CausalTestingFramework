@@ -57,13 +57,6 @@ def test_load_data_invalid_extension():
         framework.load_data(["data.invalid"])
 
 
-def test_load_tests_before_dag(test_cases_path):
-    """Test that loading test cases before the DAG raises an error."""
-    framework = CausalTestingFramework()
-    with pytest.raises(ValueError, match=re.escape("Please load DAG before attempting to load tests.")):
-        framework.load_test_cases_from_json(test_cases_path)
-
-
 def test_create_test_case_invalid_estimator(paths):
     """Test that creating a test case with an unknown estimator raises an error listing the supported estimators."""
     framework = CausalTestingFramework()
@@ -238,7 +231,7 @@ def test_ctf_evaluate_dag(paths):
             "PASS_ci_low": 0,
             "PASS_ci_high": 1,
             "FAIL_ci_low": 0,
-            "FAIL_ci_high": 0,
+            "FAIL_ci_high": 1,
             "INESTIMABLE_ci_low": 0,
             "INESTIMABLE_ci_high": 0,
         }
@@ -258,10 +251,10 @@ def test_ctf_evaluate_dag_inestimable(scarf_df):
     expected = pd.Series(
         {
             "FAIL": 1,
-            "FAIL_ci_high": 1,
+            "FAIL_ci_high": 5,
             "FAIL_ci_low": 0,
             "INESTIMABLE": 0,
-            "INESTIMABLE_ci_high": 0,
+            "INESTIMABLE_ci_high": 2,
             "INESTIMABLE_ci_low": 0,
             "PASS": 11,
             "PASS_ci_high": 11,
@@ -269,3 +262,71 @@ def test_ctf_evaluate_dag_inestimable(scarf_df):
         }
     ).sort_index()
     pd.testing.assert_series_equal(results, expected)
+
+
+def test_ctf_evaluate_dag_ci_upper_quantile():
+    """Test that evaluate_dag uses the correct upper quantile for the bootstrap confidence intervals."""
+
+    class StubTestCase:
+        """Stub test case that returns a predetermined sequence of outcomes."""
+
+        def __init__(self, outcomes):
+            self.skip = False
+            self._outcomes = iter(outcomes)
+            self.expected_causal_effect = type("Effect", (), {"apply": staticmethod(lambda est: est[0])})()
+            self.result = None
+
+        def execute_test(self, *args, **kwargs):  # pylint: disable=unused-argument
+            """Stub execute_test."""
+            self.result = None
+
+        def estimate_effect(self, df):  # pylint: disable=unused-argument
+            """Return the next predetermined outcome."""
+            return (next(self._outcomes),)
+
+    # 20 bootstrap samples where PASS counts are 0, 1, 2, ..., 19 (sorted).
+    # For alpha=0.05, lower index is round(0.025 * 19) = 0 and upper is round(0.975 * 19) = 19,
+    # not round(((1 - 0.05) / 2) * 20) = 10.
+    n_boot = 20
+    cases = [StubTestCase([i > idx for i in range(n_boot)]) for idx in range(n_boot)]
+    framework = CausalTestingFramework(df=pd.DataFrame({"x": [1, 2]}), test_cases=cases)
+    results = framework.evaluate_dag(bootstrap_size=n_boot, alpha=0.05).to_dict()
+    assert results["PASS_ci_low"] == 0
+    assert results["PASS_ci_high"] == 19
+    assert results["FAIL_ci_low"] == 1
+    assert results["FAIL_ci_high"] == 20
+
+
+def test_ctf_evaluate_dag_inestimable_no_stale_estimate():
+    """Test that an inestimable test does not reuse the effect estimate of a previous test."""
+
+    class FailingThenPassing:
+        """Stub test case whose estimation either always fails or always passes."""
+
+        def __init__(self, fail):
+            self.skip = False
+            self._fail = fail
+            self.expected_causal_effect = type("Effect", (), {"apply": staticmethod(lambda est: est[0])})()
+            self.result = None
+
+        def execute_test(self, *args, **kwargs):  # pylint: disable=unused-argument
+            """Stub execute_test."""
+            self.result = None
+
+        def estimate_effect(self, df):  # pylint: disable=unused-argument
+            """Raise an error if this test should fail, else return a passing estimate."""
+            if self._fail:
+                raise ValueError("singular")
+            return (True,)
+
+    # First test fails (would raise UnboundLocalError if effect_estimate is unbound),
+    # second passes, third fails (would double-count second's estimate if not reset).
+    cases = [FailingThenPassing(True), FailingThenPassing(False), FailingThenPassing(True)]
+    framework = CausalTestingFramework(df=pd.DataFrame({"x": [1, 2]}), test_cases=cases)
+    results = framework.evaluate_dag(bootstrap_size=10, alpha=0.05).to_dict()
+    assert results["PASS_ci_low"] == 1
+    assert results["PASS_ci_high"] == 1
+    assert results["INESTIMABLE_ci_low"] == 2
+    assert results["INESTIMABLE_ci_high"] == 2
+    assert results["FAIL_ci_low"] == 0
+    assert results["FAIL_ci_high"] == 0

@@ -129,9 +129,6 @@ class CausalTestingFramework:
         """
         logger.info(f"Loading test configurations from {test_cases_path}")
 
-        if self.dag is None:
-            raise ValueError("Please load DAG before attempting to load tests.")
-
         with open(test_cases_path, "r", encoding="utf-8") as f:
             test_configs = json.load(f)
 
@@ -179,6 +176,8 @@ class CausalTestingFramework:
             effect_estimate = (
                 EffectEstimate(**test["result"]["effect_estimate"]) if "effect_estimate" in test["result"] else None
             )
+            if "kurtosis_simplified" in test["result"].get("adequacy", {}):
+                test["result"]["adequacy"].pop("kurtosis_simplified")
             adequacy = DataAdequacy(**test["result"]["adequacy"]) if "adequacy" in test["result"] else None
 
             test["result"] = CausalTestResult(outcome=outcome, effect_estimate=effect_estimate, adequacy=adequacy)
@@ -192,13 +191,13 @@ class CausalTestingFramework:
         """
         return all(x is not None for x in (self.test_cases, self.dag, self.df)) and bool(self.test_cases)
 
-    def generate_causal_tests(self):
+    def generate_causal_tests(self, **kwargs):
         """
         Automatically generate the suite of causal tests that corresponds to the DAG.
         """
-        if self.dag is not None and not self.dag.datatypes is not None and self.df is not None:
+        if self.dag is not None and self.dag.datatypes is None and self.df is not None:
             self.dag.datatypes = self.df.dtypes
-        self.test_cases = self.dag.generate_causal_tests()
+        self.test_cases = self.dag.generate_causal_tests(**kwargs)
 
     def run_tests(self, silent: bool = False, adequacy: bool = False, bootstrap_size: int = 100):
         """
@@ -247,6 +246,7 @@ class CausalTestingFramework:
             for test_case in self.test_cases:
                 if test_case.skip:
                     continue
+                effect_estimate = None
                 try:
                     effect_estimate = test_case.estimate_effect(
                         df=self.df.sample(len(self.df), replace=True, random_state=sample_index)
@@ -264,8 +264,8 @@ class CausalTestingFramework:
         sample_results = pd.DataFrame(sample_results)
 
         # Calculate the confidence interval of each column
-        ci_low_inx = round((alpha / 2) * bootstrap_size)
-        ci_high_inx = round(((1 - alpha) / 2) * bootstrap_size)
+        ci_low_inx = round((alpha / 2) * (bootstrap_size - 1))
+        ci_high_inx = round((1 - alpha / 2) * (bootstrap_size - 1))
         for outcome in TestOutcome:
             data = sorted(sample_results[outcome])
             results[f"{outcome.name}_ci_low"] = data[ci_low_inx]
