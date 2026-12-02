@@ -39,13 +39,13 @@ The tool supports various configurations to tailor the discovery process to your
 * **Domain Knowledge (Edge Constraints)** You can explicitly include or exclude specific edges in the output DAG using
   dot files. Regular expressions (regex) are supported.
 
-  **Example:** Consider the DAG for the `vaccinating the elderly
-  <https://github.com/CITCOM-project/CausalTestingFramework/tree/main/examples/covasim_/vaccinating_elderly>`_
+  **Example:** Consider the DAG for the :doc:`vaccinating the elderly
+  <../tutorials/testing_causality_paper/covasim_vaccinating_elderly>`
   modelling scenario. This scenario has two inputs: ``vaccine`` and ``max_doses``.
 
   .. container:: zoom-container
 
-     .. image:: ../../../examples/covasim_/vaccinating_elderly/dag.png
+     .. image:: ../../../causal_testing/examples/covasim/vaccinating_elderly/dag.png
         :class: zoomable-image
         :alt: Causal DAG of the vaccinating the elderly modelling scenario
 

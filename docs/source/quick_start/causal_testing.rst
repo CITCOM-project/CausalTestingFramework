@@ -47,7 +47,7 @@ Step 3: Prepare the Test Data
 
 Causal test cases are evaluated statistically with respect to a *set* of system executions.
 This set of executions is specified as a table of values in which each column corresponds to a variable in your DAG, and each row represents a valuation of those variables for a single run of the system.
-For an example, check out our interactive :doc:`tutorial <../tutorials/vaccinating_elderly/vaccinating_elderly_tutorial>`.
+For an example, check out our interactive :doc:`tutorial <../tutorials/testing_causality_paper/covasim_vaccinating_elderly>`.
 
 A major strength of the Causal Testing Framework is that the specification of the expected causal relationships is completely separate from the collection of test data, so you can evaluate the same tests on multiple different datasets with very little additional effort.
 This means that, if you already have some data from previous runs of the system, you can get to testing straight away without needing to run system under test again.
