@@ -104,7 +104,6 @@ class HillClimberDiscovery(Discovery):
         iterations_without_improvement = 0
 
         for _ in tqdm(range(self.max_iterations)):
-            print(fitness_values)
             if not problem_edges:
                 break
 
@@ -126,7 +125,6 @@ class HillClimberDiscovery(Discovery):
                     new_individual.add_edge(origin, dest)
             self.remove_cycles(new_individual)
             new_fitness_values, new_problem_edges = self.evaluate_fitness(new_individual)
-            print("  ", new_fitness_values)
 
             if new_fitness_values > fitness_values:
                 fitness_values = new_fitness_values
