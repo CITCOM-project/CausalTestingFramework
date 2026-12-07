@@ -4,7 +4,6 @@ This module implements a hill climbing algorithm to optimise causal DAGs based o
 
 import random
 
-import networkx as nx
 import numpy as np
 import pandas as pd
 from tqdm import tqdm
@@ -71,18 +70,15 @@ class HillClimberDiscovery(Discovery):
         )
         problem_edges = problem_tests[["treatment", "outcome"]].apply(tuple, axis=1).tolist()
 
-        counts = {key: len(group) for key, group in query_df.groupby(["result", "expected_effect"], sort=False)}
+        counts = {key: len(group) for key, group in query_df.groupby("result", sort=False)}
 
-        no_effect_normalisation = len(list(nx.non_edges(individual))) or 1
-        some_effect_normalisation = len(individual.edges) or 1
+        # no_effect_normalisation = len(list(nx.non_edges(individual))) or 1
+        # some_effect_normalisation = len(individual.edges) or 1
 
         fitness_values = (
-            (counts.get((TestOutcome.PASS, "NoEffect"), 0)) / no_effect_normalisation,
-            -(counts.get((TestOutcome.FAIL, "NoEffect"), 0)) / no_effect_normalisation,
-            (counts.get((TestOutcome.PASS, "SomeEffect"), 0)) / some_effect_normalisation,
-            -(counts.get((TestOutcome.FAIL, "SomeEffect"), 0)) / some_effect_normalisation,
-            -(counts.get((TestOutcome.INESTIMABLE, "NoEffect"), 0)) / no_effect_normalisation,
-            -(counts.get((TestOutcome.INESTIMABLE, "SomeEffect"), 0)) / some_effect_normalisation,
+            (counts.get(TestOutcome.PASS, 0)) / len(test_results),
+            -(counts.get(TestOutcome.FAIL, 0)) / len(test_results),
+            -(counts.get(TestOutcome.INESTIMABLE, 0)) / len(test_results),
         )
         return fitness_values, problem_edges
 
@@ -108,6 +104,7 @@ class HillClimberDiscovery(Discovery):
         iterations_without_improvement = 0
 
         for _ in tqdm(range(self.max_iterations)):
+            print(fitness_values)
             if not problem_edges:
                 break
 
@@ -129,6 +126,7 @@ class HillClimberDiscovery(Discovery):
                     new_individual.add_edge(origin, dest)
             self.remove_cycles(new_individual)
             new_fitness_values, new_problem_edges = self.evaluate_fitness(new_individual)
+            print("  ", new_fitness_values)
 
             if new_fitness_values > fitness_values:
                 fitness_values = new_fitness_values
