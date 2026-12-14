@@ -15,9 +15,14 @@ logger = logging.getLogger(__name__)
 class LinearRegressionEstimator(RegressionEstimator):
     """A Linear Regression Estimator is a parametric estimator which restricts the variables in the data to a linear
     combination of parameters and functions of the variables (note these functions need not be linear).
+
+    Explicit rank-deficiency checking is disabled by default, since it's still possible to calculate a regression
+    estimate from a rank-deficient matrix (even if that estimate is horribly inaccurate). This is for backwards
+    compatibility, and will likely be changed in the future.
     """
 
     regressor = sm.OLS
+    rank_deficiency_check = False
 
     def gp_formula(
         self,
