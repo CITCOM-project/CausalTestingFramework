@@ -1,9 +1,9 @@
+from itertools import combinations
 from pathlib import Path
 
 import holoviews as hv
 import pandas as pd
 import pytest
-from itertools import combinations
 
 from causal_testing.causal_testing_framework import CausalTestingFramework
 from causal_testing.specification.causal_dag import CausalDAG
