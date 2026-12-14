@@ -89,7 +89,7 @@ For more information on how to use the Causal Testing Framework, please refer to
 
 2. If you do not already have causal test cases, you can convert your causal DAG to causal tests by running the following command.
 ```
-causal-testing generate --dag-path $PATH_TO_DAG --output $PATH_TO_TESTS
+causal-testing generate --dag-path $PATH_TO_DAG --data-path $PATH_TO_DATA --output $PATH_TO_TESTS
 ```
 
 3. You can now execute your tests by running the following command.

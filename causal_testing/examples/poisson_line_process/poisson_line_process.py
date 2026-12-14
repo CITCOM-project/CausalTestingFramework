@@ -7,7 +7,7 @@ pp. 404-409, doi: 10.1109/QSIC.2007.4385527.
 """
 
 import numpy as np
-from scipy.stats import uniform, rv_continuous
+from scipy.stats import rv_continuous, uniform
 from shapely.geometry import MultiLineString, Polygon
 
 

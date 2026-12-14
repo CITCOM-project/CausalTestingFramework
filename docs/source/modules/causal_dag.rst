@@ -5,14 +5,14 @@ As in traditional software testing, the specification defines the expected behav
 In the Causal Testing Framework, this specification takes the form of a directed acyclic graph (DAG) that sets out the expected causal relationships between variables in a system.
 To do this, we use the `DOT language <https://graphviz.org/docs/layouts/dot>`_, which provides an intuitive text-based representation of DAGs in which an edge from node :code:`X` to :code:`Y` is specified as :code:`X -> Y;`.
 
-As an example, consider the DAG for the :doc:`vaccinating the elderly tutorial <../tutorials/vaccinating_elderly/vaccinating_elderly_tutorial>`.
+As an example, consider the DAG for the :doc:`vaccinating the elderly tutorial <../tutorials/testing_causality_paper/covasim_vaccinating_elderly>`.
 This scenario has two inputs `vaccine` and `max_doses` and three outputs `cum_vaccinations`, `cum_vaccinated`, and `cum_infections`.
 We do not expect `max_doses` to have a causal effect on any of the outputs since this remains constant throughout modelling scenario.
 
-.. image:: ../../../examples/covasim_/vaccinating_elderly/dag.png
+.. image:: ../../../causal_testing/examples/covasim/vaccinating_elderly/dag.png
   :alt: Causal DAG of the vaccinating the elderly modelling scenario
 
-.. literalinclude:: ../../../examples/covasim_/vaccinating_elderly/dag.dot
+.. literalinclude:: ../../../causal_testing/examples/covasim/vaccinating_elderly/dag.dot
    :language: graphviz
    :caption: **Figure:** Example Causal DAG for the vaccinating the elderly example.
 

@@ -19,6 +19,7 @@ class LogisticRegressionEstimator(RegressionEstimator):
     """
 
     regressor = sm.Logit
+    require_full_rank = True
 
     def add_modelling_assumptions(self):
         """

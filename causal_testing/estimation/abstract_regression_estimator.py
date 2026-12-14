@@ -5,8 +5,14 @@ import logging
 from abc import abstractmethod
 from typing import Any
 
+import numpy as np
 import pandas as pd
-from patsy import ModelDesc, build_design_matrices, dmatrices  # pylint: disable = no-name-in-module
+from patsy import (  # pylint: disable = no-name-in-module
+    EvalEnvironment,
+    ModelDesc,
+    build_design_matrices,
+    dmatrices,
+)
 from statsmodels.regression.linear_model import RegressionResultsWrapper
 
 from causal_testing.estimation.abstract_estimator import Estimator
@@ -17,6 +23,9 @@ logger = logging.getLogger(__name__)
 class RegressionEstimator(Estimator):
     """A Linear Regression Estimator is a parametric estimator which restricts the variables in the data to a linear
     combination of parameters and functions of the variables (note these functions need not be linear).
+
+    Formulas are evaluated by patsy, so they can call functions, such as ``np.log(x)``. If you are calling anything
+    non-standard, you need to supply this with eval_env, e.g. ``{"np": numpy}``.
     """
 
     def __init__(
@@ -30,6 +39,7 @@ class RegressionEstimator(Estimator):
         adjustment_config: dict[str, Any] = None,
         formula: str = None,
         alpha: float = 0.05,
+        eval_env: dict = None,
     ):
         # pylint: disable=R0801
         super().__init__(
@@ -52,6 +62,8 @@ class RegressionEstimator(Estimator):
             self.formula = f"{outcome_variable} ~ {' + '.join(terms)}"
         else:
             raise ValueError("Please specify either a formula or an adjustment set.")
+
+        self.eval_env = dict(eval_env) if eval_env is not None else {}
 
         self.adjustment_config = adjustment_config if adjustment_config is not None else {}
         if not set(self.adjustment_config).issubset(self.adjustment_set):
@@ -114,7 +126,9 @@ class RegressionEstimator(Estimator):
 
         :returns: The data and the covariate columns.
         """
-        _, covariate_data = dmatrices(self.formula, df, return_type="dataframe")
+        _, covariate_data = dmatrices(
+            self.formula, df, eval_env=EvalEnvironment([self.eval_env]), return_type="dataframe"
+        )
         df = pd.concat([df, covariate_data[[col for col in covariate_data.columns if col not in df]]], axis=1)
         covariates = covariate_data.columns.tolist()
         return df.dropna(subset=covariates), covariates, covariate_data.design_info
@@ -140,13 +154,26 @@ class RegressionEstimator(Estimator):
             "do not need to be linear."
         )
 
+    # Whether fit_model should reject rank-deficient design matrices. Estimators fitted by maximum likelihood (e.g.
+    # logit) invert the Hessian, so whether a rank-deficient fit raises depends on floating-point rounding in LAPACK,
+    # which varies across platforms. Checking the rank explicitly makes this deterministic.
+    require_full_rank = False
+
     def fit_model(self, df: pd.DataFrame) -> RegressionResultsWrapper:
-        """Run logistic regression of the treatment and adjustment set against the outcome and return the model.
+        """Run regression of the treatment and adjustment set against the outcome and return the model.
 
         :param df: The data to use.
         :return: The model after fitting to data.
+        :raises np.linalg.LinAlgError: If `require_full_rank` is set and the design matrix is rank-deficient.
         """
         df, covariates, design_info = self._setup_covariates(df)
+        if self.require_full_rank:
+            design_matrix = df[covariates].to_numpy(dtype=float)
+            rank = np.linalg.matrix_rank(design_matrix)
+            if rank < design_matrix.shape[1]:
+                raise np.linalg.LinAlgError(
+                    f"Rank-deficient design matrix (rank {rank} < {design_matrix.shape[1]} columns)"
+                )
         model = self.regressor(df[self.outcome_variable], df[covariates]).fit(disp=0)
         model.design_info = design_info
         return model

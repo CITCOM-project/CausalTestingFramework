@@ -1,3 +1,7 @@
+"""
+This module tests the Covasim example resources.
+"""
+
 import networkx as nx
 import pandas as pd
 
@@ -31,3 +35,13 @@ def test_vaccinating_elderly_load_dag():
     Test that the pre-loaded dag is equivalent to loading the dag path.
     """
     assert nx.utils.misc.graphs_equal(vaccinating_elderly.dag, CausalDAG(vaccinating_elderly.dag_path))
+
+
+def test_disease_variants_load_smt_data():
+    """
+    Test that the pre-loaded SMT data is equivalent to loading the data path, and contains 30 runs for each beta value
+    in each location.
+    """
+    pd.testing.assert_frame_equal(disease_variants.smt_df, pd.read_csv(disease_variants.smt_data_path))
+    assert (disease_variants.smt_df.groupby(["location", "beta"]).size() == 30).all()
+    assert set(disease_variants.smt_df["location"]) == set(disease_variants.df["location"])
