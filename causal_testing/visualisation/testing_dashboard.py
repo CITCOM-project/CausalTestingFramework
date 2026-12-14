@@ -263,7 +263,7 @@ class Dashboard(param.Parameterized):
         totals = {outcome: (test_df["result.outcome"] == outcome.name).sum() for outcome in TestOutcome}
 
         def test_suite_stat(outcome: TestOutcome, percentage: bool = False):
-            if (not test_df.empty) and totals[outcome]:
+            if (not test_df.empty) and test_df["result.outcome"].notnull().all():
                 if percentage:
                     return (totals[outcome] / len(test_df)) * 100
                 return totals[outcome]
