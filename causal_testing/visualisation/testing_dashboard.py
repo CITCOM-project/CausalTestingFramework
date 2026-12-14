@@ -381,7 +381,7 @@ class Dashboard(param.Parameterized):
                             self.plotter.interactive_results_dag(frame_height=250, width=600),
                             backend="bokeh",
                         ),
-                        webdriver=None,
+                        backend="playwright",
                     ),
                     css_classes=["print_only"],
                 ),
