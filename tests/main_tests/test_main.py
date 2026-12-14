@@ -2,6 +2,7 @@
 
 import json
 import re
+from importlib import resources
 
 import pytest
 
@@ -341,3 +342,42 @@ def test_parse_args_evaluation_read_tests(tmp_path, monkeypatch, dag_path, data_
     )
     main()
     assert (tmp_path / "results.csv").exists()
+
+
+def test_parse_args_setup_example(tmp_path, monkeypatch, capsys):
+    """Test that the `setup-example` command copies the example files into the output directory."""
+    monkeypatch.setattr(
+        "sys.argv",
+        ["causal_testing", "setup-example", "covasim.disease_variants", "--output-dir", str(tmp_path)],
+    )
+    main()
+    source_dir = resources.files("causal_testing.examples").joinpath("covasim", "disease_variants")
+    out = capsys.readouterr().out
+    for name in ["dag.dot", "observational_data.csv", "smt_data.csv"]:
+        assert (tmp_path / name).read_bytes() == source_dir.joinpath(name).read_bytes()
+        assert f"Created {tmp_path / name}" in out
+
+
+def test_parse_args_setup_example_force(tmp_path, monkeypatch):
+    """Test that the `setup-example` command only overwrites existing files with --force."""
+    (tmp_path / "dag.dot").write_text("my dag")
+    argv = ["causal_testing", "setup-example", "lr91", "--output-dir", str(tmp_path)]
+    monkeypatch.setattr("sys.argv", argv)
+    with pytest.raises(FileExistsError, match="Use --force to replace them"):
+        main()
+    assert (tmp_path / "dag.dot").read_text() == "my dag"
+    monkeypatch.setattr("sys.argv", argv + ["--force"])
+    main()
+    source_dir = resources.files("causal_testing.examples").joinpath("lr91")
+    for name in ["dag.dot", "normalised_results.csv", "results.csv"]:
+        assert (tmp_path / name).read_bytes() == source_dir.joinpath(name).read_bytes()
+
+
+@pytest.mark.parametrize("extra_args", [[], ["--list"]])
+def test_parse_args_setup_example_list(monkeypatch, capsys, extra_args):
+    """Test that the `setup-example` command lists the examples when no name is given, or --list is passed."""
+    monkeypatch.setattr("sys.argv", ["causal_testing", "setup-example"] + extra_args)
+    main()
+    out = capsys.readouterr().out
+    assert "Available examples:" in out
+    assert "covasim.disease_variants" in out
