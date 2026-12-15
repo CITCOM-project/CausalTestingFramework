@@ -10,6 +10,9 @@ build:
   os: ubuntu-24.04
   tools:
     python: "3.11"
+  # Needed by sphinx.ext.graphviz to render DOT diagrams
+  apt_packages:
+    - graphviz
 
 # Build documentation in the docs/ directory with Sphinx
 sphinx:

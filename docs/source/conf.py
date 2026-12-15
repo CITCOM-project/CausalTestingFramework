@@ -27,7 +27,25 @@ extensions = [
     "sphinx.ext.autosectionlabel",
     "nbsphinx",
     "sphinx.ext.autosummary",
+    "sphinx.ext.graphviz",
 ]
+
+# -- MyST Markdown -----------------------------------------------------------
+# https://myst-parser.readthedocs.io/en/latest/syntax/optional.html
+
+myst_enable_extensions = [
+    "colon_fence",  # ::: fences for directives (notes, warnings, etc.) so their contents render as Markdown
+    "deflist",  # definition lists, e.g. for the glossary
+    "dollarmath",  # $inline$ and $$display$$ maths
+]
+
+# Generate HTML anchors for headings up to level 3 so we can link to [sections](page.md#heading)
+myst_heading_anchors = 3
+
+# -- Graphviz ----------------------------------------------------------------
+
+# SVG renders crisply at any zoom level
+graphviz_output_format = "svg"
 
 autosectionlabel_prefix_document = True
 
