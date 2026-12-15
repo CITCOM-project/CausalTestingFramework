@@ -84,6 +84,13 @@ Note that we do not recommend using discovered DAGs for Causal Testing without c
 
 .. toctree::
    :hidden:
+   :maxdepth: 2
+   :caption: Explanation
+
+   explanation/index
+
+.. toctree::
+   :hidden:
    :maxdepth: 1
    :caption: Module Descriptions
 
