@@ -266,15 +266,15 @@ class VisualisationPlotter:
         if self.df is not None:
             edges_df = (
                 edges_df.merge(
-                    self.df[
-                        [
+                    self.df.filter(
+                        items=[
                             "estimator.treatment_variable",
                             "estimator.outcome_variable",
                             "expected_causal_effect.name",
                             "effect_estimate_tooltip",
                             "result.outcome",
                         ]
-                    ],
+                    ),
                     left_on=["source", "target"],
                     right_on=["estimator.treatment_variable", "estimator.outcome_variable"],
                     how="left",
@@ -282,6 +282,17 @@ class VisualisationPlotter:
                 .drop(columns=["estimator.treatment_variable", "estimator.outcome_variable"])
                 .rename({"result.outcome": "result", "expected_causal_effect.name": "expected_causal_effect"}, axis=1)
             )
+
+        hover_tooltips = [
+            ("Treatment variable", "@source"),
+            ("Outcome variable", "@target"),
+            ("Expected effect", "@expected_causal_effect"),
+        ]
+
+        if "result" in edges_df:
+            hover_tooltips.append(("Test outcome", "@result"))
+        if "effect_estimate_tooltip" in edges_df:
+            hover_tooltips.append(("Causal effect", "@effect_estimate_tooltip{safe}"))
 
         # Build the graph from the nodes and edges
         graph = hv.Graph(
@@ -303,13 +314,7 @@ class VisualisationPlotter:
             hooks=hooks,
             xaxis=None,
             yaxis=None,
-            hover_tooltips=[
-                ("Treatment variable", "@source"),
-                ("Outcome variable", "@target"),
-                ("Expected effect", "@expected_causal_effect"),
-                ("Test outcome", "@result"),
-                ("Causal effect", "@effect_estimate_tooltip{safe}"),
-            ],
+            hover_tooltips=hover_tooltips,
             tools=[
                 "hover",
                 "fullscreen",

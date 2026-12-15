@@ -262,44 +262,35 @@ class Dashboard(param.Parameterized):
 
         totals = {outcome: (test_df["result.outcome"] == outcome.name).sum() for outcome in TestOutcome}
 
+        def test_suite_stat(outcome: TestOutcome, percentage: bool = False):
+            if (not test_df.empty) and test_df["result.outcome"].notnull().all():
+                if percentage:
+                    return (totals[outcome] / len(test_df)) * 100
+                return totals[outcome]
+            return None
+
         return pn.GridBox(
             num_tests,
             self._test_suite_stat(
                 name="Passing tests",
-                value=None if test_df.empty or test_df["result.outcome"].isnull().any() else totals[TestOutcome.PASS],
+                value=test_suite_stat(TestOutcome.PASS),
                 colors=[(1, "red")],  # Color red if everything fails
                 default_color="green",
-                percentage=(
-                    None
-                    if test_df.empty or test_df["result.outcome"].isnull().any()
-                    else (totals[TestOutcome.PASS] / len(test_df)) * 100
-                ),
+                percentage=test_suite_stat(TestOutcome.PASS, True),
             ),
             self._test_suite_stat(
                 name="Failing tests",
-                value=None if test_df.empty or test_df["result.outcome"].isnull().any() else totals[TestOutcome.FAIL],
+                value=test_suite_stat(TestOutcome.FAIL),
                 colors=[(1, "green")],  # Color red if anything fails
                 default_color="red",
-                percentage=(
-                    None
-                    if test_df.empty or test_df["result.outcome"].isnull().any()
-                    else (totals[TestOutcome.FAIL] / len(test_df)) * 100
-                ),
+                percentage=test_suite_stat(TestOutcome.FAIL, True),
             ),
             self._test_suite_stat(
                 name="Inestimable tests",
-                value=(
-                    None
-                    if test_df.empty or test_df["result.outcome"].isnull().any()
-                    else totals[TestOutcome.INESTIMABLE]
-                ),
+                value=test_suite_stat(TestOutcome.INESTIMABLE),
                 colors=[(1, "green")],  # Color green if everything is estimable
                 default_color="orange",
-                percentage=(
-                    None
-                    if test_df.empty or test_df["result.outcome"].isnull().any()
-                    else (totals[TestOutcome.INESTIMABLE] / len(test_df)) * 100
-                ),
+                percentage=test_suite_stat(TestOutcome.INESTIMABLE, True),
             ),
             ncols=4,
             sizing_mode="stretch_width",
@@ -390,7 +381,7 @@ class Dashboard(param.Parameterized):
                             self.plotter.interactive_results_dag(frame_height=250, width=600),
                             backend="bokeh",
                         ),
-                        webdriver=None,
+                        backend="playwright",
                     ),
                     css_classes=["print_only"],
                 ),

@@ -11,7 +11,7 @@ name = "causal_testing_framework"
 authors = [{ name = "The CITCOM team" }]
 description = "A framework for causal testing using causal directed acyclic graphs."
 readme = "README.md"
-requires-python = ">=3.11,<3.15"
+requires-python = ">=3.12,<3.15"
 license = { text = "MIT" }
 keywords = ["causal inference","verification"]
 dependencies = [
@@ -37,9 +37,9 @@ dynamic = ["version"]
 
 [project.optional-dependencies]
 visualise = [
-"selenium>=4.49.0",
+"bokeh>=3.10",
 "holoviews>=1.23.2",
-"bokeh>=3.9",
+"playwright>=1.66.0",
 "pygraphviz>=2"
 ]
 dev = [
