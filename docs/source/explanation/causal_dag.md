@@ -23,9 +23,11 @@ We do not expect `max_doses` to have a causal effect on any of the outputs since
 Unfortunately, there is very little universally applicable guidance for specifying a DAG, since the expected relationships will vary greatly between systems.
 However, if you are in doubt as to whether an edge should be included between a pair of variables, the [advice from the causal inference community](https://miguelhernan.org/whatifbook) is to include the edge.
 It is a stronger assumption to exclude an edge (which signifies a known independence between two variables) than to include one (which signifies the possibility of a causal effect).
-While you can use our {doc}`causal discovery <../modules/causal_discovery>` tools to infer a DAG from a dataset, you should not use this for causal testing without careful examination and validation of the inferred relationships to ensure that they are sensible and meaningful.
+While you can use our {doc}`causal discovery <causal_discovery>` tools to infer a DAG from a dataset, you should not use this for causal testing without careful examination and validation of the inferred relationships to ensure that they are sensible and meaningful.
 
-% TODO: point the causal discovery link at explanation/causal_discovery once it exists.
+It is also worth including "isolated" nodes in the DAG, like `max_doses` above.
+Even if the node has no causal relationships, it is still worth checking that the independences hold as expected.
+Indeed, while testing the above scenario, we found a [real bug](https://github.com/starsimhub/covasim/issues/370) in Covasim, which was subsequently fixed.
 
 ## Causal identification
 
@@ -156,12 +158,11 @@ Recall from the section on [specifying causal DAGs](#specifying-causal-dags) tha
 The tests for missing edges are therefore often the more informative ones, since they check for causal relationships that should not exist.
 If one of these tests fails, it suggests that either the system may introduce an unexpected causal relationship, or that the DAG may be missing an edge.
 However, our experience from developing and evaluating the framework suggests that such tests are also often harder to "get to pass" than tests for `X -> Y` edges, even when the DAG is correctly specified and the system is implemented correctly.
-
-% TODO: link to Explanation -> Test data once it exists.
-
+The section on [test data](test_data.md#why-do-some-tests-fail-when-nothing-is-wrong) explains some of the reasons for this.
 
 The Causal Testing Framework can generate the full suite of tests implied by a DAG automatically, and will work out the appropriate adjustment set for each one.
 You can then customise and refine these tests to suit your needs.
 Because each test is defined in terms of the direct causal effect between a pair of variables, a failing test points directly to the relationship that is not as expected.
+See {doc}`anatomy_of_a_test` for more details about what each test contains.
 
-% TODO: link to Get started -> Generating tests and Explanation -> Anatomy of a test once they exist.
+% TODO: link to Get started -> Generating tests once it exists.
