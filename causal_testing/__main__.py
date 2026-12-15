@@ -12,6 +12,7 @@ import networkx as nx
 import pandas as pd
 
 from causal_testing.causal_testing_framework import CausalTestingFramework, read_dataframe
+from causal_testing.examples import copy_example, list_examples
 from causal_testing.specification.causal_dag import CausalDAG
 
 logger = logging.getLogger(__name__)
@@ -27,6 +28,7 @@ class Command(Enum):
     DISCOVER = "discover"
     EVALUATE = "evaluate"
     DASHBOARD = "dashboard"
+    SETUP_EXAMPLE = "setup-example"
 
 
 def setup_logging(level: str) -> None:
@@ -165,7 +167,34 @@ def parse_args(args: Optional[Sequence[str]] = None) -> argparse.Namespace:
         default=[],
     )
 
-    for parser in [parser_generate, parser_discover, parser_test, parser_evaluate, parser_dashboard]:
+    # Example setup
+    parser_setup_example = subparsers.add_parser(
+        Command.SETUP_EXAMPLE.value,
+        help="Copy the causal DAG and data for one of the bundled examples into a directory",
+    )
+    parser_setup_example.add_argument(
+        "name",
+        nargs="?",
+        help="The name of the example to set up. Omit this (or use --list) to list the available examples.",
+    )
+    parser_setup_example.add_argument(
+        "-o", "--output-dir", help="Directory to copy the files into. Defaults to the current directory.", default="."
+    )
+    parser_setup_example.add_argument(
+        "-f", "--force", help="Overwrite existing files", action="store_true", default=False
+    )
+    parser_setup_example.add_argument(
+        "--list", help="List the available examples", action="store_true", default=False, dest="list_examples"
+    )
+
+    for parser in [
+        parser_generate,
+        parser_discover,
+        parser_test,
+        parser_evaluate,
+        parser_dashboard,
+        parser_setup_example,
+    ]:
         parser.add_argument(
             "-l",
             "--log_level",
@@ -317,6 +346,26 @@ def evaluate(args: argparse.Namespace):
     results.to_csv(args.output)
 
 
+def setup_example(args: argparse.Namespace):
+    """
+    Copy the files for one of the bundled examples into a directory, or list the available examples.
+
+    :param args: Commandline arguments.
+    """
+    if args.list_examples or args.name is None:
+        print("Available examples:")
+        for name in list_examples():
+            print(f"  {name}")
+        return
+    try:
+        paths = copy_example(args.name, output_dir=args.output_dir, overwrite=args.force)
+    except FileExistsError as error:
+        # Point CLI users to the --force flag rather than the overwrite parameter of copy_example
+        raise FileExistsError(str(error).replace("overwrite=True", "--force")) from error
+    for path in paths:
+        print(f"Created {path}")
+
+
 def main():
     """
     Main entry point for the Causal Testing Framework
@@ -350,6 +399,8 @@ def main():
             logging.info("Evaluating causal DAG...")
             evaluate(args)
             logging.info("DAG evaluation completed successfully.")
+        case Command.SETUP_EXAMPLE:
+            setup_example(args)
 
 
 if __name__ == "__main__":
