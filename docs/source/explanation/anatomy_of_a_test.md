@@ -38,7 +38,6 @@ Expected causal effect
   Alternatively, we may not be able to specify the causal effect so precisely and so could validate that the effect measure is positive or negative, or even just that there is some change or no change.
   Tests generated from a DAG automatically test for some change or no change, since these relationships are implied by the presence and absence of edges in the DAG.
   We highly recommend that you refine these relationships if you have sufficient knowledge of your system.
-  The different types of expected causal effect are explained in more detail in {doc}`test_oracles`.
 
   % TODO: link to How-to -> Customising causal effects once they exist.
 
@@ -60,6 +59,7 @@ Test outcome
 
 Effect estimate
 : The estimated value of the effect measure, along with its {term}`confidence intervals`.
+  See {doc}`effect_estimates` for an explanation of what these mean and how they are used to decide the test outcome.
   For categorical treatment variables, there is a separate estimate for each category.
   For numerical treatment variables, the result also records the *direction* of the effect (positive, negative, or neither).
   This is useful for understanding *why* a test failed.
